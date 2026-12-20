@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TraceRace: recorded agent replay</title>
+<style>
+:root{
+  --bg:#090c13; --floor:#0e131e; --panel:#111827; --lane:#222e45; --line:#26324a; --ink:#e8edf7; --mute:#93a1bb; --dim:#66748f;
+  --planner:#3d8bff; --reactor:#1fc99a; --verifier:#a77bff; --warn:#f5a524; --bad:#f0616d; --box:#d8b483;
+  --sans:"Avenir Next","Segoe UI Variable","Segoe UI",system-ui,sans-serif; --mono:ui-monospace,"SF Mono","Cascadia Code",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 var(--sans);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px;border-radius:4px}
+.wrap{max-width:1480px;margin:0 auto;padding:16px 28px 72px}
+.mock{background:var(--bad);color:#160406;font-weight:700;text-align:center;padding:8px}
+header{display:flex;align-items:baseline;gap:20px;flex-wrap:wrap}
+.mark{font-size:27px;font-weight:700;letter-spacing:-.02em;margin:0}
+.mark i{font-style:normal;color:var(--dim);font-weight:500}
+.tag{color:var(--mute);font-size:16px}
+.rec{margin-left:auto;color:var(--mute);font-size:13px}
+.rec b{color:var(--ink);font-weight:600}
+nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin:12px 0 0;border-bottom:1px solid var(--line)}
+nav button{text-align:left;padding:8px 12px 9px;color:var(--mute);border-bottom:2px solid transparent;margin-bottom:-1px;display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:500}
+nav button:hover{color:var(--ink)}
+nav button[aria-selected=true]{color:var(--ink);border-color:var(--ink)}
+.pips{display:flex;gap:4px}
+.pip{width:8px;height:8px;border-radius:2px;border:1.5px solid var(--c)}
+.pip.win{background:var(--c)}
+.mission{display:flex;gap:10px 28px;align-items:center;padding:11px 12px;flex-wrap:wrap;min-height:48px}
+.mission .goal{font:500 15px var(--mono);white-space:nowrap}
+.mission .goal em{font-style:normal;color:var(--dim)}
+.mission .twist{color:var(--mute)}
+.race{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.agent{background:var(--panel);border-radius:10px;border-top:3px solid var(--c);display:flex;flex-direction:column;min-width:0}
+.agent .top{display:flex;align-items:baseline;gap:10px;padding:9px 14px 7px}
+.agent h2{margin:0;font-size:19px;color:var(--c);letter-spacing:-.01em}
+.agent .how{color:var(--mute);font-size:13px}
+.agent svg{display:block;width:100%;height:auto;max-height:44vh;background:var(--floor)}
+.read{padding:9px 14px 11px;min-height:112px}
+.act{font:600 15px var(--mono);display:flex;gap:8px;align-items:center;white-space:nowrap;overflow:hidden}
+.act .by{font:500 12px var(--sans);color:var(--dim);margin-left:auto}
+.obs{color:var(--mute);font-size:13.5px;margin-top:3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.note{margin-top:5px;font-size:13.5px;font-weight:600}
+.note.warn{color:var(--warn)} .note.bad{color:var(--bad)} .note.ok{color:var(--c)}
+.err{color:var(--bad)}
+.meter{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);font-size:12px;color:var(--dim);margin-top:auto}
+.meter div{padding:6px 0 7px 14px}
+.meter b{display:block;color:var(--ink);font:600 15px var(--mono);font-variant-numeric:tabular-nums}
+.deck{display:grid;grid-template-columns:auto 1fr;gap:8px 20px;margin-top:12px;background:var(--panel);border-radius:10px;padding:11px 14px;align-items:center}
+.ctl{display:flex;align-items:center;gap:8px}
+.ctl button{height:34px;min-width:38px;padding:0 11px;border-radius:7px;background:var(--lane);font-weight:600;font-size:14px}
+.ctl button:hover{background:var(--line)}
+#play{background:var(--ink);color:var(--bg);min-width:78px}
+.spd{display:flex;background:var(--lane);border-radius:7px}
+.spd button{min-width:38px;padding:0 8px;background:none;color:var(--mute)}
+.spd button[aria-pressed=true]{color:var(--bg);background:var(--mute)}
+.lanes{display:grid;gap:4px;position:relative}
+.lane{display:grid;grid-template-columns:66px 1fr;align-items:center;font-size:12.5px;color:var(--c);font-weight:600}
+.cells{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:3px}
+.cell{height:15px;padding:0;border-radius:3px;background:var(--c);opacity:.27;position:relative}
+.cell.past{opacity:1}
+.cell.bad{background:var(--bad)} .cell.warn{background:var(--warn)}
+.cell.check{background:none;box-shadow:inset 0 0 0 2px var(--c)}
+.cell.void{background:var(--lane);opacity:.4;cursor:default}
+.cell.now{outline:2px solid var(--ink);outline-offset:1px}
+.key{grid-column:1/-1;display:flex;gap:18px;flex-wrap:wrap;color:var(--dim);font-size:12.5px;align-items:center}
+.key span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;background:var(--k);vertical-align:-1px}
+.key .hollow::before{background:none;box-shadow:inset 0 0 0 2px var(--verifier)}
+.key p{margin:0 0 0 auto}
+section{margin-top:52px}
+section h3{font-size:25px;letter-spacing:-.02em;margin:0 0 4px}
+section>p{color:var(--mute);max-width:78ch;margin:0 0 18px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;table-layout:fixed;width:100%;min-width:720px}
+th,td{text-align:left;padding:10px 14px 10px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mute)} thead th{font-size:16px;font-weight:700;color:var(--c,var(--mute))}
+td{font-variant-numeric:tabular-nums}
+td b{font:600 16px var(--mono)} td small{display:block;color:var(--dim);font-size:12.5px}
+td .win{color:var(--c);font-weight:700} td .lose{color:var(--bad);font-weight:700}
+.bar{height:5px;border-radius:3px;background:var(--c);margin-top:6px;min-width:2px}
+.two{display:grid;grid-template-columns:repeat(3,1fr);gap:28px}
+.two h4{margin:0 0 4px;color:var(--c);font-size:17px}.two p{margin:0;color:var(--mute)}
+footer{margin-top:48px;color:var(--dim);font-size:13px;max-width:100ch}
+/* map */
+.corr{stroke:var(--lane);stroke-width:23;stroke-linecap:round}
+.dash{stroke:#465780;stroke-width:1.3;stroke-dasharray:3 6}
+.trail{fill:none;stroke:var(--c);stroke-width:4;stroke-linecap:round;stroke-linejoin:round;opacity:.42}
+.name{fill:var(--mute);font:500 11px var(--mono);text-anchor:middle}
+.name.goal{fill:var(--ink);font-weight:700}
+.bot{transition:transform var(--move,600ms) cubic-bezier(.45,.05,.25,1)}
+.stamp{opacity:0;transition:opacity .3s}.stamp.on{opacity:1}
+@media(max-width:1000px){.race,.two{grid-template-columns:1fr}.deck{grid-template-columns:minmax(0,1fr)}.ctl{flex-wrap:wrap}.key p{margin-left:0}.wrap{padding:14px 14px 48px}.rec{margin-left:0}.mission .goal{white-space:normal}}
+@media(prefers-reduced-motion:reduce){.bot,.stamp{transition:none}}
+</style>
+</head>
+<body>
+<!--BANNER-->
+<div class="wrap">
+  <header>
+    <h1 class="mark">Trace<i>/</i>Race</h1>
+    <span class="tag">One local model. Three agent architectures. The same warehouse mission.</span>
+    <span class="rec" id="rec"></span>
+  </header>
+  <nav id="tabs" role="tablist" aria-label="Mission"></nav>
+  <div class="mission" id="mission"></div>
+  <div class="race" id="race"></div>
+  <div class="deck">
+    <div class="ctl">
+      <button id="play">Play</button>
+      <button id="restart">Restart</button>
+      <button id="back" aria-label="Previous action">‹</button>
+      <button id="fwd" aria-label="Next action">›</button>
+      <div class="spd" id="spd" role="group" aria-label="Playback speed"></div>
+    </div>
+    <div class="lanes" id="lanes"></div>
+    <div class="key">
+      <span style="--k:var(--mute)">action</span><span class="hollow">controller check</span>
+      <span style="--k:var(--warn)">disruption fires</span><span style="--k:var(--bad)">rejected action</span>
+      <p>Recorded execution, aligned by action number. Episodes were run one after another, not at the same time.</p>
+    </div>
+  </div>
+
+  <section>
+    <h3>Results by architecture</h3>
+    <p id="scope"></p>
+    <div class="scroll"><table id="totals"></table></div>
+  </section>
+  <section>
+    <h3>Results by mission</h3>
+    <p>Success is decided from the simulator's final state, not from what the agent reports. Select a result to replay it.</p>
+    <div class="scroll"><table id="matrix"></table></div>
+  </section>
+  <section>
+    <h3>What differs between them</h3>
+    <p>Model weights, decoding, map, tools, mission text and budget are identical. Only the control loop, and the prompts it builds, change.</p>
+    <div class="two">
+      <div style="--c:var(--planner)"><h4>Planner</h4><p>One model call writes the whole action list. The controller runs it in order and ignores what the tools report back.</p></div>
+      <div style="--c:var(--reactor)"><h4>Reactor</h4><p>One model call per action. Each call sees the current observation and the result of every earlier action.</p></div>
+      <div style="--c:var(--verifier)"><h4>Verifier</h4><p>The same loop as the Reactor, plus controller code that checks each action's effect, keeps a checklist, and inspects the bays before it accepts a finish.</p></div>
+    </div>
+  </section>
+  <footer id="foot"></footer>
+</div>
+<script id="data" type="application/json">__DATA__</script>
+<script>
+const D = JSON.parse(document.getElementById('data').textContent);
+const $ = id => document.getElementById(id), L = D.map.locations, AG = '@agent';
+const HOW = {planner:'plans once, then executes', reactor:'decides after every result', verifier:'decides, then checks the effect'};
+const cap = s => s[0].toUpperCase() + s.slice(1);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ep = (s, a) => D.episodes[`${s}-${a}`];
+const ids = Object.keys(D.scenarios), still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const [hs, hb] = location.hash.slice(1).split('@');  // deep link: #S6@8 opens mission S6 at action 8
+let sid = ids.includes(hs) ? hs : ids[0], beat = 0, playing = false, speed = 1, timer;
+
+const END = {finished:'called finish', plan_exhausted:'plan ended without finish', stalled:'stopped for repeating itself', tool_call_budget:'action budget used up',
+  model_call_budget:'model-call budget used up', output_token_budget:'token budget used up', recovery_exhausted:'gave up after repeated failed checks',
+  malformed_output:'model output was not valid', episode_timeout:'ran out of time', run_budget:'run budget reached', interrupted:'interrupted', cancelled:'cancelled'};
+const where = loc => loc === AG ? 'still on the robot' : `at ${loc}`;
+function outcome(e){
+  if(!e.complete) return 'Incomplete, not scored';
+  if(e.success) return e.claimed_done ? 'Delivered' : `Delivered, but ${END[e.termination]}`;
+  const miss = Object.entries(e.verdict.goals).filter(([,g]) => !g.met).map(([p,g]) => `${p} ${where(g.actual)}`);
+  return `${miss.join(', ')}; ${END[e.termination]}`;
+}
+
+/* ---- static map ---- */
+const seg = r => r.split('|').map(n => L[n]);
+function icon(n){
+  const {kind,x,y} = L[n];
+  if(kind === 'storage') return `<g transform="translate(${x},${y})"><rect x="-35" y="-22" width="70" height="44" rx="5" fill="#18233a" stroke="#3c4d70"/><path d="M-35 -7H35M-35 8H35M-12 -22V22M12 -22V22" stroke="#2b3954"/></g>`;
+  if(kind === 'dispatch') return `<g transform="translate(${x},${y})"><rect x="-37" y="-23" width="74" height="46" rx="5" fill="#131c2d" stroke="#56688f" stroke-width="1.5" stroke-dasharray="7 4"/><path d="M-9 8L0 16L9 8M-9 -1L0 7L9 -1" fill="none" stroke="#3c4d70" stroke-width="3"/></g>`;
+  if(kind === 'base') return `<g transform="translate(${x},${y})"><circle r="19" fill="#131c2d" stroke="#3c4d70"/><circle r="12" fill="none" stroke="#2b3954" stroke-width="3"/></g>`;
+  return `<circle cx="${x}" cy="${y}" r="14" fill="#22304a"/>`;
+}
+const box = (p,x,y,s=1) => `<g transform="translate(${x},${y}) scale(${s})"><rect x="-10" y="-9" width="20" height="18" rx="2.5" fill="var(--box)" stroke="#8a6a3e"/><path d="M-10 -2H10" stroke="#8a6a3e"/><text y="7" text-anchor="middle" font-size="8.5" font-weight="700" fill="#2c1d08" font-family="var(--mono)">${esc(p.replace('pkg_','')[0].toUpperCase())}</text></g>`;
+function panel(a){
+  const s = D.scenarios[sid], bays = Object.values(s.goals);
+  return `<article class="agent" style="--c:var(--${a})" id="p-${a}">
+    <div class="top"><h2>${cap(a)}</h2><span class="how">${HOW[a]}</span></div>
+    <svg viewBox="0 0 420 412" role="img" aria-label="${cap(a)} warehouse map">
+      ${D.map.routes.map(r => {const [p,q]=seg(r);return `<line class="corr" x1="${p.x}" y1="${p.y}" x2="${q.x}" y2="${q.y}"/>`}).join('')}
+      ${D.map.routes.map(r => {const [p,q]=seg(r);return `<line class="dash" x1="${p.x}" y1="${p.y}" x2="${q.x}" y2="${q.y}"/>`}).join('')}
+      <path class="trail"/>
+      ${Object.keys(L).map(icon).join('')}
+      ${bays.map(b => `<rect x="${L[b].x-41}" y="${L[b].y-27}" width="82" height="54" rx="8" fill="none" stroke="var(--c)" stroke-width="2.5"/>`).join('')}
+      ${Object.entries(L).map(([n,l]) => {const side=l.kind==='aisle'||l.kind==='base', right=n!=='east_aisle';
+        return side ? `<text class="name" x="${l.x+(right?26:-20)-(n==='west_aisle'?6:0)}" y="${l.y+(l.kind==='base'?4:n.endsWith('_aisle')?27:-17)}" style="text-anchor:${right?'start':'end'}">${n}</text>`
+                    : `<text class="name${bays.includes(n)?' goal':''}" x="${l.x}" y="${l.y+(l.kind==='dispatch'?41:-29)}">${n}</text>`}).join('')}
+      <g class="blocks"></g><g class="boxes"></g>
+      <g class="bot"><g class="shake"><rect x="-15" y="-15" width="30" height="30" rx="8" fill="var(--c)" stroke="#090c13" stroke-width="2.5"/><circle cx="-5.5" cy="-3" r="2.8" fill="#090c13"/><circle cx="5.5" cy="-3" r="2.8" fill="#090c13"/><path d="M-5 6H5" stroke="#090c13" stroke-width="2" stroke-linecap="round"/><g class="load"></g></g></g>
+      <g class="stamp"><rect x="0" y="212" width="420" height="29" fill="#090c13" opacity=".9"/><text x="210" y="233" text-anchor="middle" font-size="19" font-weight="700" font-family="var(--sans)"></text></g>
+    </svg>
+    <div class="read"></div>
+    <div class="meter"></div></article>`;
+}
+
+/* ---- one frame ---- */
+function readout(e, b, n){
+  if(!e) return '<div class="obs">Not run in this profile.</div>';
+  if(!b) return e.plan ? `<div class="act">plan of ${e.plan.length} actions</div><div class="obs">Written in one model call, ${e.plan.t.toFixed(1)} s. Executed without changes from here on.</div>`
+                       : `<div class="act">ready</div><div class="obs">Waiting at base.</div>`;
+  const notes = [], by = b.by === 'controller' ? 'controller check' : b.by === 'plan' ? `plan step ${n}` : 'model choice';
+  for(const x of b.notes){
+    if(x.type === 'disruption') notes.push(['warn', {obstruction:`Disruption: route ${x.route?.replace('|',' – ')} blocked`, relocation:`Disruption: ${x.item} is no longer here`, slip:`Disruption: ${x.item} slipped, no error raised`}[x.kind]]);
+    if(x.type === 'verification' && !x.passed) notes.push(['bad', `Check failed: expected ${x.expected}`]);
+    if(x.type === 'finish_rejected') notes.push(['bad', 'Finish rejected, mission continues']);
+    if(x.type === 'recovery') notes.push(['ok', `Recovered from ${x.disruption} after ${x.actions} action${x.actions>1?'s':''}`]);
+    if(x.type === 'format_error') notes.push(['bad', 'Invalid model output, asked again']);
+  }
+  if(!notes.length && b.notes.some(x => x.type === 'verification')) notes.push(['ok', 'Check passed: ' + b.notes.find(x => x.type==='verification').expected]);
+  const args = Object.values(b.args).join(', ');
+  return `<div class="act ${b.ok?'':'err'}">${b.tool}(${esc(args)})<span class="by">${by}</span></div>
+    <div class="obs">${esc(b.message)} Carrying ${esc(b.observation.carrying.join(', ') || 'nothing')}.</div>
+    ${notes.slice(-2).map(([c,t]) => `<div class="note ${c}">${esc(t)}</div>`).join('')}`;
+}
+function frame(animate){
+  for(const a of D.architectures){
+    const e = ep(sid, a), root = $('p-' + a), q = s => root.querySelector(s);
+    if(!e){ q('.read').innerHTML = readout(null); continue; }
+    const n = Math.min(beat, e.beats.length), b = n ? e.beats[n-1] : null, st = b ? b.state : e.start, done = beat >= e.beats.length;
+    const at = L[st.position], fresh = animate && beat <= e.beats.length;
+    root.style.setProperty('--move', fresh && !still ? `${560/speed}ms` : '0ms');
+    q('.bot').style.transform = `translate(${at.x}px,${at.y}px)`;
+    const path = [e.start, ...e.beats.slice(0,n).map(x => x.state)].map(x => L[x.position]);
+    q('.trail').setAttribute('d', 'M' + path.map(p => `${p.x} ${p.y}`).join('L'));
+    const by = {}; for(const [p,loc] of Object.entries(st.items)) (by[loc] ??= []).push(p);
+    q('.boxes').innerHTML = Object.entries(by).filter(([l]) => l !== AG).map(([l,ps]) => ps.map((p,i) => box(p, L[l].x-21+i*23, L[l].y-9)).join('')).join('');
+    q('.load').innerHTML = (by[AG]||[]).map((p,i,all) => box(p, (i-(all.length-1)/2)*21, -23)).join('');
+    q('.blocks').innerHTML = st.closed.map(r => {const [p,t]=seg(r), x=(p.x+t.x)/2, y=(p.y+t.y)/2, d=Math.atan2(t.y-p.y,t.x-p.x)*180/Math.PI;
+      return `<g transform="translate(${x},${y}) rotate(${d})"><rect x="-8" y="-17" width="16" height="34" rx="3" fill="var(--warn)"/><path d="M-8 -5L8 -13M-8 5L8 -3M-8 15L8 7" stroke="#2a1a02" stroke-width="4"/></g>`}).join('');
+    if(fresh && b && !b.ok && !still){
+      const t = b.tool === 'move' && L[b.args.to], dx = t ? (t.x-at.x)*.22 : 6, dy = t ? (t.y-at.y)*.22 : 0;
+      q('.shake').animate([{transform:'none'},{transform:`translate(${dx}px,${dy}px)`,offset:.45},{transform:'none'}], {duration:480/speed,easing:'ease-out'});
+    }
+    q('.read').innerHTML = readout(e, b, n);
+    // At the end show episode totals: a stalled agent's last model call has no action of its own.
+    const secs = b ? (done ? e.duration_s : b.t) : 0, calls = done ? e.model_calls : b ? b.calls : 0, toks = done ? e.output_tokens : b ? b.tokens : 0;
+    q('.meter').innerHTML = `<div><b>${n}</b>actions</div><div><b>${calls}</b>model calls</div><div><b>${toks}</b>output tokens</div><div><b>${secs.toFixed(1)}s</b>recorded time</div>`;
+    const stamp = q('.stamp'), txt = stamp.querySelector('text');
+    stamp.classList.toggle('on', done);
+    txt.textContent = !e.complete ? 'INCOMPLETE' : e.success ? 'MISSION COMPLETE' : 'MISSION FAILED';
+    txt.setAttribute('fill', e.success ? 'var(--c)' : 'var(--bad)');
+    if(done) q('.read').innerHTML += `<div class="note ${e.success?'ok':'bad'}">${esc(outcome(e))}</div>`;
+  }
+  document.querySelectorAll('.cell[data-n]').forEach(c => {c.classList.toggle('past', +c.dataset.n <= beat); c.classList.toggle('now', +c.dataset.n === beat)});
+}
+const length = () => Math.max(...D.architectures.map(a => ep(sid,a)?.beats.length ?? 0));
+function go(n, animate=false){ beat = Math.max(0, Math.min(length(), n)); if(beat >= length()) stop(); frame(animate); }
+function stop(){ playing = false; clearTimeout(timer); $('play').textContent = beat >= length() ? 'Replay' : 'Play'; }
+function tick(){ if(!playing) return; go(beat+1, true); if(playing) timer = setTimeout(tick, 1000/speed); }
+function start(){ if(beat >= length()) go(0); playing = true; $('play').textContent = 'Pause'; timer = setTimeout(tick, 350); }
+
+function cellClass(b){
+  if(b.notes.some(x => x.type === 'disruption')) return 'warn';
+  if(!b.ok) return 'bad';
+  return b.by === 'controller' ? 'check' : '';
+}
+function select(id){
+  sid = id; stop(); beat = 0; history.replaceState(null, '', '#' + id);
+  const s = D.scenarios[id];
+  document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.s === id));
+  $('mission').innerHTML = Object.entries(s.goals).map(([p,b]) => `<span class="goal">${esc(p)} <em>from</em> ${s.items[p]} <em>to</em> ${b}</span>`).join('') + `<span class="twist">${esc(s.brief)}</span>`;
+  $('race').innerHTML = D.architectures.map(panel).join('');
+  const len = length();
+  $('lanes').innerHTML = D.architectures.map(a => {const e = ep(id,a), bs = e ? e.beats : [];
+    return `<div class="lane" style="--c:var(--${a})">${cap(a)}<div class="cells">${Array.from({length:len}, (_,i) => bs[i]
+      ? `<button class="cell ${cellClass(bs[i])}" data-n="${i+1}" title="${i+1}. ${bs[i].tool}(${esc(Object.values(bs[i].args).join(', '))})" aria-label="${cap(a)} action ${i+1}"></button>` : '<span class="cell void"></span>').join('')}</div></div>`}).join('');
+  $('play').textContent = 'Play'; frame(false);
+}
+
+/* ---- results ---- */
+function tables(){
+  const S = D.summary.architectures, A = D.architectures.filter(a => S[a]);
+  const head = first => `<thead><tr><th>${first}</th>${A.map(a => `<th style="--c:var(--${a})">${cap(a)}</th>`).join('')}</tr></thead>`;
+  const row = (label, f) => `<tr><th scope="row">${label}</th>${A.map(a => `<td style="--c:var(--${a})">${f(S[a], a)}</td>`).join('')}</tr>`;
+  const bars = (label, key, split, fmt) => {const top = Math.max(...A.map(a => S[a][split]?.[key] ?? 0));
+    return row(label, m => m[split] ? `<b>${fmt(m[split][key])}</b><div class="bar" style="width:${100*m[split][key]/(top||1)}%"></div>` : '–')};
+  const num = x => Math.round(x).toLocaleString('en'), one = x => x.toFixed(1), sec = x => x.toFixed(1) + ' s';
+  const any = split => A.some(a => S[a][split]);
+  $('totals').innerHTML = head('') + '<tbody>'
+    + row('Missions completed', m => `<b>${m.successes} of ${m.episodes}</b>${m.incomplete?`<small>${m.incomplete} incomplete, not scored</small>`:''}`)
+    + row('Disruptions recovered', m => m.disruptions_fired ? `<b>${m.disruptions_recovered} of ${m.disruptions_fired}</b><small>of those that fired</small>` : '–')
+    + row('Claimed done when it was not', m => `<b>${m.false_claims}</b>`)
+    + (any('successful') ? row('Successful missions', m => m.successful ? `averages over ${m.successful.n}` : 'none')
+      + bars('Model calls','mean_model_calls','successful',one) + bars('Input tokens','mean_input_tokens','successful',num)
+      + bars('Output tokens','mean_output_tokens','successful',num) + bars('Wall-clock time','mean_duration_s','successful',sec) : '')
+    + (any('failed') ? row('Failed missions', m => m.failed ? `averages over ${m.failed.n}<small>${one(m.failed.mean_model_calls)} calls, ${num(m.failed.mean_output_tokens)} output tokens, ${sec(m.failed.mean_duration_s)}</small>` : 'none') : '') + '</tbody>';
+  $('matrix').innerHTML = head('Mission') + '<tbody>' + ids.map(s => `<tr><th scope="row"><b style="color:var(--ink)">${esc(D.scenarios[s].title)}</b><br>${esc(D.scenarios[s].category)}</th>${A.map(a => {const e = ep(s,a);
+    return `<td style="--c:var(--${a})">${e ? `<button data-go="${s}" class="${e.success?'win':'lose'}" style="padding:0">${!e.complete?'Incomplete':e.success?'Success':'Failed'}</button><small>${e.tool_calls} actions, ${e.duration_s.toFixed(1)} s. ${e.success && e.claimed_done?'':esc(outcome(e))}</small>` : 'not run'}</td>`}).join('')}</tr>`).join('') + '</tbody>';
+  const n = ids.length, r = D.run;
+  $('scope').textContent = `${n} mission${n>1?'s':''}, one greedy run each. This is a small hand-built suite: it shows how the loops behave here, not which architecture is better in general.`;
+  $('rec').innerHTML = `<b>Recorded replay</b> · ${esc(r.model.repo.split('/').pop())} · ${esc(r.system.chip)}, ${r.system.memory_gb} GB · local inference`;
+  $('foot').textContent = `Run ${r.run_id}, status ${r.status}. Model revision ${r.model.revision}. Shared budget per episode: ${r.budget.tool_calls} tool actions, ${r.budget.model_calls} model calls, ${r.budget.output_tokens} output tokens. Every trace was re-simulated and matched before this page was built. Package letters are shortened names, for example R for pkg_red.`;
+}
+$('tabs').innerHTML = ids.map(s => `<button role="tab" data-s="${s}">${esc(D.scenarios[s].title)}<span class="pips">${D.architectures.map(a => `<i class="pip ${ep(s,a)?.success?'win':''}" style="--c:var(--${a})"></i>`).join('')}</span></button>`).join('');
+$('spd').innerHTML = [.5,1,2,4].map(v => `<button data-v="${v}" aria-pressed="${v===1}">${v}×</button>`).join('');
+$('tabs').onclick = e => {const b = e.target.closest('[data-s]'); if(b) select(b.dataset.s)};
+$('matrix').onclick = e => {const b = e.target.closest('[data-go]'); if(b){select(b.dataset.go); scrollTo({top:0,behavior:still?'auto':'smooth'})}};
+$('lanes').onclick = e => {const n = e.target.dataset.n; if(n){stop(); go(+n)}};
+$('spd').onclick = e => {const v = e.target.dataset.v; if(v){speed = +v; document.querySelectorAll('#spd button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v))}};
+$('play').onclick = () => playing ? stop() : start();
+$('restart').onclick = () => {stop(); go(0); $('play').textContent = 'Play'};
+$('back').onclick = () => {stop(); go(beat-1); $('play').textContent = 'Play'};
+$('fwd').onclick = () => {stop(); go(beat+1, true)};
+addEventListener('keydown', e => {
+  if(e.metaKey || e.ctrlKey) return;
+  if(e.key === ' ' && e.target.tagName !== 'BUTTON'){e.preventDefault(); $('play').click()}
+  if(e.key === 'ArrowRight') $('fwd').click();
+  if(e.key === 'ArrowLeft') $('back').click();
+});
+tables(); select(sid); if(+hb) go(+hb);
+</script>
+</body>
+</html>

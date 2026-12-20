@@ -1,0 +1,72 @@
+{
+  "run_id": "20261219-115025_standard",
+  "source": "mlx",
+  "profile": "standard",
+  "status": "completed",
+  "started": "2026-12-19T09:50:25+00:00",
+  "model": {
+    "repo": "mlx-community/Qwen3-4B-Instruct-2507-4bit",
+    "revision": "50d427756c6b1b2fe0c0a10f67fbda1fc8e82c1b",
+    "base_model": "Qwen/Qwen3-4B-Instruct-2507",
+    "quantisation": "4-bit",
+    "decoding": "greedy (argmax)",
+    "load_time_s": 0.54
+  },
+  "system": {
+    "chip": "Apple M5",
+    "model_id": "Mac17,3",
+    "memory_gb": 16,
+    "macos": "26.7.3",
+    "python": "3.12.15",
+    "mlx": "0.33.0",
+    "mlx-lm": "0.32.2",
+    "transformers": "5.27.1"
+  },
+  "budget": {
+    "tool_calls": 30,
+    "model_calls": 34,
+    "output_tokens": 2000,
+    "episode_seconds": 240.0,
+    "format_retries": 2,
+    "stall_repeats": 4
+  },
+  "wall_clock_budget_min": 30,
+  "prompt_fingerprint": "87f6c7d2dc6b9746",
+  "scenario_fingerprint": "22e194353a89c589",
+  "scenarios": [
+    "S1",
+    "S2",
+    "S3",
+    "S4",
+    "S5",
+    "S6"
+  ],
+  "architectures": [
+    "planner",
+    "reactor",
+    "verifier"
+  ],
+  "execution": "sequential",
+  "order": [
+    "S1-planner",
+    "S1-reactor",
+    "S1-verifier",
+    "S2-reactor",
+    "S2-verifier",
+    "S2-planner",
+    "S3-verifier",
+    "S3-planner",
+    "S3-reactor",
+    "S4-planner",
+    "S4-reactor",
+    "S4-verifier",
+    "S5-reactor",
+    "S5-verifier",
+    "S5-planner",
+    "S6-verifier",
+    "S6-planner",
+    "S6-reactor"
+  ],
+  "wall_clock_s": 266.2,
+  "finished": "2026-12-19T09:54:52+00:00"
+}

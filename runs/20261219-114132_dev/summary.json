@@ -1,0 +1,132 @@
+{
+  "source": "mlx",
+  "architectures": {
+    "planner": {
+      "episodes": 4,
+      "incomplete": 0,
+      "successes": 0,
+      "success_rate": 0.0,
+      "goals_met": 0,
+      "goals_total": 5,
+      "false_claims": 1,
+      "disruptions_fired": 0,
+      "disruptions_recovered": 0,
+      "recovery_rate": null,
+      "disrupted_episodes": 0,
+      "disrupted_successes": 0,
+      "format_errors": 0,
+      "verifications": 0,
+      "verification_failures": 0,
+      "terminations": {
+        "finished": 1,
+        "plan_exhausted": 3
+      },
+      "steps_vs_reference": null,
+      "all": {
+        "n": 4,
+        "mean_duration_s": 3.84,
+        "mean_model_calls": 1,
+        "mean_input_tokens": 455.25,
+        "mean_output_tokens": 164.25,
+        "mean_tool_calls": 8.5,
+        "mean_invalid_actions": 8.25,
+        "median_duration_s": 3.08
+      },
+      "successful": null,
+      "failed": {
+        "n": 4,
+        "mean_duration_s": 3.84,
+        "mean_model_calls": 1,
+        "mean_input_tokens": 455.25,
+        "mean_output_tokens": 164.25,
+        "mean_tool_calls": 8.5,
+        "mean_invalid_actions": 8.25,
+        "median_duration_s": 3.08
+      }
+    },
+    "reactor": {
+      "episodes": 4,
+      "incomplete": 0,
+      "successes": 0,
+      "success_rate": 0.0,
+      "goals_met": 0,
+      "goals_total": 5,
+      "false_claims": 0,
+      "disruptions_fired": 0,
+      "disruptions_recovered": 0,
+      "recovery_rate": null,
+      "disrupted_episodes": 0,
+      "disrupted_successes": 0,
+      "format_errors": 0,
+      "verifications": 0,
+      "verification_failures": 0,
+      "terminations": {
+        "stalled": 4
+      },
+      "steps_vs_reference": null,
+      "all": {
+        "n": 4,
+        "mean_duration_s": 4.75,
+        "mean_model_calls": 5,
+        "mean_input_tokens": 2285.25,
+        "mean_output_tokens": 146,
+        "mean_tool_calls": 4,
+        "mean_invalid_actions": 4,
+        "median_duration_s": 4.66
+      },
+      "successful": null,
+      "failed": {
+        "n": 4,
+        "mean_duration_s": 4.75,
+        "mean_model_calls": 5,
+        "mean_input_tokens": 2285.25,
+        "mean_output_tokens": 146,
+        "mean_tool_calls": 4,
+        "mean_invalid_actions": 4,
+        "median_duration_s": 4.66
+      }
+    },
+    "verifier": {
+      "episodes": 4,
+      "incomplete": 0,
+      "successes": 0,
+      "success_rate": 0.0,
+      "goals_met": 0,
+      "goals_total": 5,
+      "false_claims": 0,
+      "disruptions_fired": 0,
+      "disruptions_recovered": 0,
+      "recovery_rate": null,
+      "disrupted_episodes": 0,
+      "disrupted_successes": 0,
+      "format_errors": 0,
+      "verifications": 20,
+      "verification_failures": 20,
+      "terminations": {
+        "recovery_exhausted": 4
+      },
+      "steps_vs_reference": null,
+      "all": {
+        "n": 4,
+        "mean_duration_s": 5.28,
+        "mean_model_calls": 5,
+        "mean_input_tokens": 2603.25,
+        "mean_output_tokens": 162,
+        "mean_tool_calls": 5,
+        "mean_invalid_actions": 5,
+        "median_duration_s": 5.27
+      },
+      "successful": null,
+      "failed": {
+        "n": 4,
+        "mean_duration_s": 5.28,
+        "mean_model_calls": 5,
+        "mean_input_tokens": 2603.25,
+        "mean_output_tokens": 162,
+        "mean_tool_calls": 5,
+        "mean_invalid_actions": 5,
+        "median_duration_s": 5.27
+      }
+    }
+  }
+}

@@ -1,0 +1,19 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store
+.claude/
+# model weights stay in the Hugging Face cache, never in the repo
+*.safetensors
+*.gguf
+*.bin
+# new runs are scratch; the runs behind the published numbers are kept on purpose
+runs/*
+!runs/20261219-114132_dev/
+!runs/20261219-114339_dev/
+!runs/20261219-114554_dev/
+!runs/20261219-114913_smoke/
+!runs/20261219-115025_standard/
+runs/*/replay.html
+media/

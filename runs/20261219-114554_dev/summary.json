@@ -1,0 +1,151 @@
+{
+  "source": "mlx",
+  "architectures": {
+    "planner": {
+      "episodes": 4,
+      "incomplete": 0,
+      "successes": 0,
+      "success_rate": 0.0,
+      "goals_met": 1,
+      "goals_total": 5,
+      "false_claims": 0,
+      "disruptions_fired": 2,
+      "disruptions_recovered": 0,
+      "recovery_rate": 0.0,
+      "disrupted_episodes": 2,
+      "disrupted_successes": 0,
+      "format_errors": 0,
+      "verifications": 0,
+      "verification_failures": 0,
+      "terminations": {
+        "plan_exhausted": 4
+      },
+      "steps_vs_reference": null,
+      "all": {
+        "n": 4,
+        "mean_duration_s": 3.77,
+        "mean_model_calls": 1,
+        "mean_input_tokens": 524.25,
+        "mean_output_tokens": 165.5,
+        "mean_tool_calls": 8.25,
+        "mean_invalid_actions": 2.75,
+        "median_duration_s": 3.65
+      },
+      "successful": null,
+      "failed": {
+        "n": 4,
+        "mean_duration_s": 3.77,
+        "mean_model_calls": 1,
+        "mean_input_tokens": 524.25,
+        "mean_output_tokens": 165.5,
+        "mean_tool_calls": 8.25,
+        "mean_invalid_actions": 2.75,
+        "median_duration_s": 3.65
+      }
+    },
+    "reactor": {
+      "episodes": 4,
+      "incomplete": 0,
+      "successes": 1,
+      "success_rate": 0.25,
+      "goals_met": 1,
+      "goals_total": 5,
+      "false_claims": 0,
+      "disruptions_fired": 3,
+      "disruptions_recovered": 0,
+      "recovery_rate": 0.0,
+      "disrupted_episodes": 3,
+      "disrupted_successes": 0,
+      "format_errors": 0,
+      "verifications": 0,
+      "verification_failures": 0,
+      "terminations": {
+        "finished": 1,
+        "stalled": 3
+      },
+      "steps_vs_reference": 1.27,
+      "all": {
+        "n": 4,
+        "mean_duration_s": 23.27,
+        "mean_model_calls": 19,
+        "mean_input_tokens": 13455.25,
+        "mean_output_tokens": 633,
+        "mean_tool_calls": 18.25,
+        "mean_invalid_actions": 4.25,
+        "median_duration_s": 23.17
+      },
+      "successful": {
+        "n": 1,
+        "mean_duration_s": 15.57,
+        "mean_model_calls": 14,
+        "mean_input_tokens": 8909,
+        "mean_output_tokens": 447,
+        "mean_tool_calls": 14,
+        "mean_invalid_actions": 3,
+        "median_duration_s": 15.57
+      },
+      "failed": {
+        "n": 3,
+        "mean_duration_s": 25.84,
+        "mean_model_calls": 20.67,
+        "mean_input_tokens": 14970.67,
+        "mean_output_tokens": 695,
+        "mean_tool_calls": 19.67,
+        "mean_invalid_actions": 4.67,
+        "median_duration_s": 30.76
+      }
+    },
+    "verifier": {
+      "episodes": 4,
+      "incomplete": 0,
+      "successes": 3,
+      "success_rate": 0.75,
+      "goals_met": 4,
+      "goals_total": 5,
+      "false_claims": 0,
+      "disruptions_fired": 3,
+      "disruptions_recovered": 2,
+      "recovery_rate": 0.6667,
+      "disrupted_episodes": 3,
+      "disrupted_successes": 2,
+      "format_errors": 0,
+      "verifications": 50,
+      "verification_failures": 9,
+      "terminations": {
+        "finished": 3,
+        "stalled": 1
+      },
+      "steps_vs_reference": 1.26,
+      "all": {
+        "n": 4,
+        "mean_duration_s": 20.51,
+        "mean_model_calls": 16.5,
+        "mean_input_tokens": 11955,
+        "mean_output_tokens": 546.5,
+        "mean_tool_calls": 17,
+        "mean_invalid_actions": 1.75,
+        "median_duration_s": 17.22
+      },
+      "successful": {
+        "n": 3,
+        "mean_duration_s": 15.85,
+        "mean_model_calls": 13.67,
+        "mean_input_tokens": 8948,
+        "mean_output_tokens": 434,
+        "mean_tool_calls": 14.67,
+        "mean_invalid_actions": 1.67,
+        "median_duration_s": 16.65
+      },
+      "failed": {
+        "n": 1,
+        "mean_duration_s": 34.48,
+        "mean_model_calls": 25,
+        "mean_input_tokens": 20976,
+        "mean_output_tokens": 884,
+        "mean_tool_calls": 24,
+        "mean_invalid_actions": 2,
+        "median_duration_s": 34.48
+      }
+    }
+  }
+}
